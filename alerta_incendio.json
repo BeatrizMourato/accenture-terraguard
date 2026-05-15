@@ -2,5 +2,5 @@
   "evento": "Incêndio Florestal",
   "foco_inicial": "Coimbra, Zona Norte",
   "raio_perigo_km": 10,
-  "populacao_afetada_estimada": 4
+  "estradas_cortadas_pela_GNR": ["IC2 direção Norte", "Circular Externa"]
 }

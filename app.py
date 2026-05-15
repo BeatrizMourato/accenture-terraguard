@@ -4,66 +4,78 @@ import pandas as pd
 import streamlit as st
 from dotenv import load_dotenv
 from google import genai
+# from twilio.rest import Client as TwilioClient
 
-# Configuração da Página da Interface
+# Configuração da Página
 st.set_page_config(page_title="TerraGuard OS", page_icon="🚨", layout="wide")
-
-# 1. Carregar chave e cliente
 load_dotenv()
-api_key = os.environ.get("GOOGLE_API_KEY")
-if not api_key:
-    st.error("ERRO: Chave GOOGLE_API_KEY não encontrada no ficheiro .env")
-    st.stop()
+client_gemini = genai.Client(api_key=os.environ.get("GOOGLE_API_KEY"))
 
-client = genai.Client(api_key=api_key)
+# def send_sms(message_text):
+#     try:
+#         twilio_client = TwilioClient(os.environ.get("TWILIO_ACCOUNT_SID"), os.environ.get("TWILIO_AUTH_TOKEN"))
+#         message = twilio_client.messages.create(
+#             body=message_text, from_=os.environ.get("TWILIO_PHONE_NUMBER"), to=os.environ.get("MY_PHONE_NUMBER")
+#         )
+#         return True, message.sid
+#     except Exception as e:
+#         return False, str(e)
 
-# 2. Interface de Utilizador (UI)
-st.title("🚨 TerraGuard: Sistema de Resposta Agêntica")
-st.write("Monitorização de Catástrofes em Tempo Real")
+# --- INTERFACE ---
+st.title("🚨 TerraGuard: Resposta Agêntica Ativa")
 st.markdown("---")
 
-# Carregar Dados
+# Inputs simulados
 with open('alerta_incendio.json', 'r', encoding='utf-8') as f:
     alerta_fogo = json.load(f)
 df_populacao = pd.read_csv('populacao_sintetica.csv')
 df_abrigos = pd.read_csv('abrigos.csv')
 
-# Mostrar os dados de Input na Interface (O Júri adora ver isto)
-col1, col2 = st.columns(2)
-with col1:
-    st.subheader("Gatilho (Sensor IoT)")
-    st.json(alerta_fogo)
-with col2:
-    st.subheader("Base de Dados de Abrigos")
-    st.dataframe(df_abrigos)
-
-st.markdown("---")
-
-# O Botão que inicia a magia
-if st.button("🔥 INICIAR PROTOCOLO DE EVACUAÇÃO (AGENTES IA)", type="primary", use_container_width=True):
+if st.button("🔥 EXECUTAR PROTOCOLO DE EMERGÊNCIA", type="primary", use_container_width=True):
     
-    with st.spinner('Agente de Evacuação a analisar o perímetro...'):
-        prompt_agente1 = f"""
-        És um Agente de Evacuação de Emergência.
-        Recebeste este alerta: {json.dumps(alerta_fogo)}
-        População: {df_populacao.to_string()}
-        Tarefa: Identificar quem está a <= 10km do alerta. Retornar nomes, número de pessoas e texto para SMS de evacuação (máx 160 char).
+    # AGENTE 1: APENAS IDENTIFICA QUEM ESTÁ EM PERIGO
+    with st.spinner('Agente 1 (Radar) a localizar populações em risco...'):
+        prompt1 = f"""
+        Analisa este alerta: {json.dumps(alerta_fogo)}.
+        Cruza com esta população: {df_populacao.to_string()}.
+        Retorna apenas uma lista clara de quem está a <= 10km de distância e a zona onde eles se encontram atualmente.
         """
-        resposta_agente1 = client.models.generate_content(model='gemini-2.5-flash', contents=prompt_agente1)
+        resp1 = client_gemini.models.generate_content(model='gemini-2.5-flash', contents=prompt1)
     
-    st.success("✅ Agente 1 concluiu a triagem de evacuação!")
-    st.info(f"**Relatório do Agente 1:**\n\n{resposta_agente1.text}")
-    
-    with st.spinner('Agente de Logística a reservar abrigos...'):
-        prompt_agente2 = f"""
-        És um Agente de Logística de Emergência.
-        Relatório do Agente 1: {resposta_agente1.text}
-        Abrigos: {df_abrigos.to_string()}
-        Tarefa: Escolher abrigo Seguro com camas suficientes. Gerar relatório de alocação (nome do abrigo, camas reservadas, camas sobrantes).
-        """
-        resposta_agente2 = client.models.generate_content(model='gemini-2.5-flash', contents=prompt_agente2)
+    st.success("✅ Triagem Geográfica concluída (Agente 1).")
+    st.info(f"**População Identificada:**\n{resp1.text}")
 
-    st.success("✅ Agente 2 concluiu a reserva de logística!")
-    st.warning(f"**Relatório Oficial de Alocação (Agente 2):**\n\n{resposta_agente2.text}")
+    # AGENTE 2: RESERVA ABRIGO, CALCULA ROTA E ESCREVE O SMS
+    with st.spinner('Agente 2 (Logística & Roteamento) a calcular fuga e reservar camas...'):
+        prompt2 = f"""
+        Recebeste a lista de pessoas em perigo do Agente 1: {resp1.text}
+        Tens esta base de dados de abrigos: {df_abrigos.to_string()}
+        Tens as seguintes estradas cortadas pelo fogo: {alerta_fogo['estradas_cortadas_pela_GNR']}
+        
+        A tua tarefa:
+        1. Escolhe o abrigo mais seguro e com capacidade suficiente. Aloca as camas.
+        2. Gera um alerta SMS urgente (máximo 160 caracteres) que inclua obrigatoriamente: o nome da pessoa, o abrigo de destino, e uma sugestão de rota lógica que EVITE as estradas cortadas.
+        3. Formata a tua resposta com o Relatório de Camas no início, e o texto exato do SMS no fim, antecedido pela palavra "SMS_FINAL:".
+        """
+        resp2 = client_gemini.models.generate_content(model='gemini-2.5-flash', contents=prompt2)
     
-    st.balloons() # Efeito visual festivo no fim para a Demo!
+    st.warning(f"**Plano de Logística e Rotas (Agente 2):**\n\n{resp2.text}")
+
+    # EXTRAIR O SMS GERADO PARA ENVIAR
+    texto_gerado = resp2.text
+    sms_para_enviar = "ALERTA: Evacue imediatamente." # Fallback
+    if "SMS_FINAL:" in texto_gerado:
+        sms_para_enviar = texto_gerado.split("SMS_FINAL:")[1].strip()
+
+    st.success(f"📱 **Pré-visualização do SMS a enviar:**\n{sms_para_enviar}")
+
+    # ENVIO TWILIO (Descomentar para a Demo)
+    # with st.spinner('A enviar rotas seguras por SMS...'):
+    #     sucesso, resultado = send_sms(sms_para_enviar)
+    # if sucesso:
+    #     st.toast("SMS de Rota Enviado!", icon="📱")
+    # else:
+    #     st.error(f"Falha ao enviar SMS: {resultado}")
+    
+    st.info("📱 [MODO DE TESTE] Twilio desativado. O sistema enviaria a rota acima agora.")
+    st.balloons()
