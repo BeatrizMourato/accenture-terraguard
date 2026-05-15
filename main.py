@@ -79,3 +79,11 @@ resposta_agente2 = client.models.generate_content(
 print("\n[DECISÃO DO AGENTE 2]:")
 print(resposta_agente2.text)
 print("\n✅ PROCESSO AGÊNTICO CONCLUÍDO.")
+
+# Guardar o output num ficheiro de texto (Regra do Defined Output)
+with open("relatorio_alocacao_oficial.txt", "w", encoding="utf-8") as f:
+    f.write("RELATÓRIO OFICIAL DE LOGÍSTICA - TERRAGUARD\n")
+    f.write("="*40 + "\n")
+    f.write(resposta_agente2.text)
+
+print("📄 Ficheiro 'relatorio_alocacao_oficial.txt' gerado com sucesso na pasta!")
