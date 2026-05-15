@@ -4,7 +4,7 @@ import pandas as pd
 import streamlit as st
 from dotenv import load_dotenv
 from google import genai
-# from twilio.rest import Client as TwilioClient
+from twilio.rest import Client as TwilioClient
 
 # Configuração da Página
 st.set_page_config(page_title="TerraGuard OS", page_icon="🚨", layout="wide")
@@ -22,7 +22,7 @@ client_gemini = genai.Client(api_key=os.environ.get("GOOGLE_API_KEY"))
 #         return False, str(e)
 
 # --- INTERFACE ---
-st.title("🚨 TerraGuard: Resposta Agêntica Ativa")
+st.title("🚨 SOS Agent: Resposta Agêntica Ativa")
 st.markdown("---")
 
 # Inputs simulados
@@ -46,16 +46,21 @@ if st.button("🔥 EXECUTAR PROTOCOLO DE EMERGÊNCIA", type="primary", use_conta
     st.info(f"**População Identificada:**\n{resp1.text}")
 
     # AGENTE 2: RESERVA ABRIGO, CALCULA ROTA E ESCREVE O SMS
-    with st.spinner('Agente 2 (Logística & Roteamento) a calcular fuga e reservar camas...'):
+    with st.spinner('Agente 2 (Logística, Roteamento e Segurança) a preparar o envio...'):
         prompt2 = f"""
         Recebeste a lista de pessoas em perigo do Agente 1: {resp1.text}
         Tens esta base de dados de abrigos: {df_abrigos.to_string()}
-        Tens as seguintes estradas cortadas pelo fogo: {alerta_fogo['estradas_cortadas_pela_GNR']}
+        Estradas cortadas: {alerta_fogo['estradas_cortadas_pela_GNR']}
         
         A tua tarefa:
-        1. Escolhe o abrigo mais seguro e com capacidade suficiente. Aloca as camas.
-        2. Gera um alerta SMS urgente (máximo 160 caracteres) que inclua obrigatoriamente: o nome da pessoa, o abrigo de destino, e uma sugestão de rota lógica que EVITE as estradas cortadas.
-        3. Formata a tua resposta com o Relatório de Camas no início, e o texto exato do SMS no fim, antecedido pela palavra "SMS_FINAL:".
+        1. Escolhe o abrigo seguro e aloca as camas.
+        2. Gera o SMS_FINAL seguindo exatamente este modelo:
+        
+        SMS_FINAL: Alerta [Nome]: Fogo a [Distância]km. Vá para [Abrigo] via rotas seguras. EVITE: [Estradas]. 
+        KIT EMERGÊNCIA: Leve documentos, medicação, muda de roupa e carregador. 
+        CASA: Feche janelas/portas e desligue o gás antes de sair!
+        
+        3. Mantém o SMS_FINAL o mais conciso possível para ser lido rapidamente.
         """
         resp2 = client_gemini.models.generate_content(model='gemini-2.5-flash', contents=prompt2)
     

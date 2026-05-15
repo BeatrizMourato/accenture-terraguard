@@ -1,4 +1,4 @@
-Nome_Abrigo,Localizacao,Camas_Disponiveis,Seguro
-Pavilhão Municipal,Coimbra Sul,50,Sim
-Escola Secundária,Coimbra Norte,100,Não
-Hotel Central,Coimbra Centro,20,Sim
+Nome_Abrigo,Latitude,Longitude,Camas_Disponiveis,Seguro
+Pavilhão Multiusos,40.1985,-8.4150,50,Sim
+Estádio Cidade de Coimbra,40.2050,-8.4050,100,Não
+Escola Secundária Avelar,40.2150,-8.4200,30,Sim

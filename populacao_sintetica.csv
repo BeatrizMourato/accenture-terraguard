@@ -1,5 +1,6 @@
-Nome,Localizacao,Distancia_do_Fogo_km,Telefone
-Ana Silva,Coimbra Norte,2,+351910000000
-João Santos,Coimbra Centro,15,+351910000001
-Beatriz Mourato,Coimbra Norte,3,+351915839832
-Maria Costa,Coimbra Sul,20,+351910000003
+Nome,Latitude,Longitude,Telemovel
+Ana Silva,40.2167,-8.4132,+351910000000
+João Santos,40.2220,-8.4250,+351910000001
+Beatriz Mourato,40.2080,-8.4020,+351915839832
+Maria Costa,40.1950,-8.4400,+351910000003
+Pedro Rocha,40.2300,-8.3900,+351910000004
